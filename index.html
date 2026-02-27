@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TrackZen</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2pdf for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dark-theme">
+
+    <!-- Password Lock Screen -->
+    <div id="password-screen" class="screen-overlay hidden">
+        <div class="glass-card auth-card">
+            <h2 class="gradient-text"><i class="fas fa-lock"></i> App Locked</h2>
+            <p>Enter your password to access</p>
+            <input type="password" id="auth-password" placeholder="Password">
+            <button id="auth-btn" class="btn btn-primary">Unlock</button>
+            <p id="auth-error" class="error-text hidden">Incorrect password</p>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="app-container">
+
+        <!-- Top Navigation -->
+        <header class="topbar">
+            <div class="user-info">
+                <h3>Track<span class="gradient-text">Zen</span></h3>
+            </div>
+            <div class="topbar-actions">
+                <button id="theme-toggle" class="icon-btn"><i class="fas fa-sun"></i></button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-content" class="main-content has-bottom-nav">
+
+            <!-- Dashboard View -->
+            <section id="view-dashboard" class="view-section active">
+                <div class="summary-cards">
+                    <div class="card balance-card glass-card">
+                        <div class="card-header">
+                            <span>Total Balance</span>
+                            <i class="fas fa-wallet icon-soft"></i>
+                        </div>
+                        <h1 id="total-balance" class="amount text-xl">₹0.00</h1>
+                        <div class="card-footer">
+                            <span class="savings-label">Savings: <span id="total-savings">₹0.00</span></span>
+                        </div>
+                    </div>
+
+                    <div class="split-cards">
+                        <div class="card split-card income glass-card">
+                            <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
+                            <div class="card-details">
+                                <p>Income</p>
+                                <h3 id="total-income">₹0.00</h3>
+                            </div>
+                        </div>
+                        <div class="card split-card expense glass-card">
+                            <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
+                            <div class="card-details">
+                                <p>Expense</p>
+                                <h3 id="total-expense">₹0.00</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="budget-alert-container hidden" id="budget-alert-wrapper">
+                    <div class="alert-box glass-card warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>You've reached 80% of your monthly budget!</span>
+                    </div>
+                </div>
+
+                <div class="charts-container" id="dashboard-charts">
+                    <div class="chart-wrapper glass-card">
+                        <h3>Daily Spending Trend</h3>
+                        <div class="chart-canvas-container">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper glass-card">
+                        <h3>Expenses by Category</h3>
+                        <div class="chart-canvas-container">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper glass-card">
+                        <h3>Monthly Comparison</h3>
+                        <div class="chart-canvas-container">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Transactions View -->
+            <section id="view-transactions" class="view-section hidden">
+                <div class="section-header">
+                    <h2>Transactions</h2>
+                </div>
+
+                <div class="filter-bar glass-card">
+                    <div class="filter-group">
+                        <input type="month" id="filter-month" class="filter-input">
+                    </div>
+                    <div class="filter-group">
+                        <select id="filter-category" class="filter-input">
+                            <option value="all">All Categories</option>
+                            <!-- populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="transaction-list" id="transaction-list">
+                    <!-- Transactions go here -->
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <p>No transactions found.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tools & Planning View -->
+            <section id="view-planning" class="view-section hidden">
+                <div class="section-header">
+                    <h2>Planning & Tools</h2>
+                </div>
+
+                <div class="tools-grid">
+                    <!-- Budget -->
+                    <div class="tool-card glass-card">
+                        <h3><i class="fas fa-bullseye"></i> Monthly Budget</h3>
+                        <div class="budget-form">
+                            <input type="number" id="budget-input" placeholder="Enter budget limit">
+                            <button id="save-budget-btn" class="btn btn-primary btn-sm">Save</button>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div id="budget-progress" class="progress-fill"></div>
+                            </div>
+                            <p class="progress-text"><span id="budget-spent">₹0</span> / <span
+                                    id="budget-limit-display">₹0</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Goals Tracker -->
+                    <div class="tool-card glass-card">
+                        <div class="flex-between">
+                            <h3><i class="fas fa-flag-checkered"></i> Financial Goals</h3>
+                            <button id="add-goal-btn" class="icon-btn-small"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <div id="goals-list" class="goals-list">
+                            <!-- Goals injected here -->
+                        </div>
+                    </div>
+
+                    <!-- EMI Calculator -->
+                    <div class="tool-card glass-card">
+                        <h3><i class="fas fa-calculator"></i> EMI Calculator</h3>
+                        <div class="emi-form">
+                            <input type="number" id="emi-principal" placeholder="Principal Amount">
+                            <input type="number" id="emi-rate" placeholder="Interest Rate (%)">
+                            <input type="number" id="emi-tenure" placeholder="Tenure (Months)">
+                            <button id="calc-emi-btn" class="btn btn-outline btn-sm block-btn">Calculate</button>
+                            <div id="emi-result" class="emi-result hidden">
+                                <h4>Monthly EMI: <span id="emi-amount" class="gradient-text">₹0</span></h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Export Data -->
+                    <div class="tool-card glass-card">
+                        <h3><i class="fas fa-file-export"></i> Export Data</h3>
+                        <div class="export-actions">
+                            <button id="export-csv-btn" class="btn btn-outline"><i class="fas fa-file-csv"></i>
+                                CSV</button>
+                            <button id="export-pdf-btn" class="btn btn-outline"><i class="fas fa-file-pdf"></i>
+                                PDF</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="view-settings" class="view-section hidden">
+                <div class="section-header">
+                    <h2>Settings</h2>
+                </div>
+
+                <div class="settings-list">
+                    <div class="setting-item glass-card">
+                        <div class="setting-info">
+                            <i class="fas fa-rupee-sign icon-box"></i>
+                            <div>
+                                <h4>Currency</h4>
+                                <p>Select your default currency</p>
+                            </div>
+                        </div>
+                        <select id="currency-select" class="input-minimal">
+                            <option value="₹">INR (₹)</option>
+                            <option value="$">USD ($)</option>
+                            <option value="€">EUR (€)</option>
+                            <option value="£">GBP (£)</option>
+                            <option value="¥">JPY (¥)</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item glass-card">
+                        <div class="setting-info">
+                            <i class="fas fa-tags icon-box"></i>
+                            <div>
+                                <h4>Manage Categories</h4>
+                                <p>Add or remove transaction categories</p>
+                            </div>
+                        </div>
+                        <button id="manage-cat-btn" class="btn btn-outline btn-sm">Manage</button>
+                    </div>
+
+                    <div class="setting-item glass-card">
+                        <div class="setting-info">
+                            <i class="fas fa-shield-alt icon-box"></i>
+                            <div>
+                                <h4>App Lock</h4>
+                                <p>Require password to open app</p>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="app-lock-toggle">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div id="password-setup-container" class="setting-item glass-card hidden">
+                        <div class="full-width">
+                            <h4>Set Password</h4>
+                            <div class="flex-row">
+                                <input type="password" id="new-password-input" class="input-standard"
+                                    placeholder="Enter new password">
+                                <button id="save-password-btn" class="btn btn-primary">Save</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-item glass-card danger-zone">
+                        <div class="setting-info">
+                            <i class="fas fa-trash-alt icon-box danger"></i>
+                            <div>
+                                <h4>Reset Data</h4>
+                                <p>Erase all transactions and settings</p>
+                            </div>
+                        </div>
+                        <button id="reset-data-btn" class="btn btn-danger btn-sm">Reset</button>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+
+        <!-- Floating Action Button -->
+        <button id="fab-add" class="fab">
+            <i class="fas fa-plus"></i>
+        </button>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav glass-nav">
+            <a href="#" class="nav-item active" data-target="view-dashboard">
+                <i class="fas fa-chart-pie"></i>
+                <span>Summary</span>
+            </a>
+            <a href="#" class="nav-item" data-target="view-transactions">
+                <i class="fas fa-list-ul"></i>
+                <span>Records</span>
+            </a>
+            <a href="#" class="nav-item" data-target="view-planning">
+                <i class="fas fa-compass"></i>
+                <span>Plan</span>
+            </a>
+            <a href="#" class="nav-item" data-target="view-settings">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <!-- MODALS -->
+
+        <!-- Add/Edit Transaction Modal -->
+        <div id="modal-transaction" class="modal-overlay hidden">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3 id="modal-tx-title">Add Transaction</h3>
+                    <button class="close-modal"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="tx-type-toggle">
+                        <input type="radio" name="tx-type" id="type-expense" value="expense" checked>
+                        <label for="type-expense" class="toggle-btn type-expense-btn">Expense</label>
+
+                        <input type="radio" name="tx-type" id="type-income" value="income">
+                        <label for="type-income" class="toggle-btn type-income-btn">Income</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Amount</label>
+                        <div class="amount-input-wrapper">
+                            <span class="currency-symbol">₹</span>
+                            <input type="number" id="tx-amount" placeholder="0.00" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label>Category</label>
+                            <select id="tx-category" required>
+                                <!-- JS Populated -->
+                            </select>
+                        </div>
+                        <div class="form-group half">
+                            <label>Date</label>
+                            <input type="date" id="tx-date" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label>Payment Method</label>
+                            <select id="tx-method">
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                                <option value="UPI">UPI/Wallet</option>
+                                <option value="Bank">Bank Transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-group half checkbox-group mt-auto">
+                            <label class="custom-checkbox">
+                                <input type="checkbox" id="tx-recurring">
+                                <span class="checkmark"></span>
+                                Recurring (Monthly)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notes (Optional)</label>
+                        <input type="text" id="tx-notes" placeholder="What was this for?">
+                    </div>
+
+                    <button id="save-tx-btn" class="btn btn-primary block-btn">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Goal Modal -->
+        <div id="modal-goal" class="modal-overlay hidden">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3>Add Goal</h3>
+                    <button class="close-modal"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Goal Name</label>
+                        <input type="text" id="goal-name" placeholder="E.g., Vacation, Car">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Amount</label>
+                        <input type="number" id="goal-target" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Already Saved</label>
+                        <input type="number" id="goal-saved" placeholder="0.00">
+                    </div>
+                    <button id="save-goal-btn" class="btn btn-primary block-btn">Save Goal</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manage Categories Modal -->
+        <div id="modal-categories" class="modal-overlay hidden">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3>Manage Categories</h3>
+                    <button class="close-modal"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="tabs">
+                        <button class="tab-btn active" data-cat-type="expense">Expense</button>
+                        <button class="tab-btn" data-cat-type="income">Income</button>
+                    </div>
+                    <div class="category-list-container" id="category-list-container">
+                        <!-- JS populated -->
+                    </div>
+                    <div class="add-cat-row">
+                        <input type="text" id="new-cat-name" placeholder="New category name">
+                        <button id="add-cat-btn" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Generate PDF hidden container -->
+    <div id="pdf-export-container" class="hidden">
+        <!-- Structured for PDF generation -->
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
